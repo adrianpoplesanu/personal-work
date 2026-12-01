@@ -1,7 +1,8 @@
+import javax.crypto.BadPaddingException;
+import javax.crypto.IllegalBlockSizeException;
+import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
-import java.security.KeyPair;
-import java.security.NoSuchAlgorithmException;
-import java.security.PublicKey;
+import java.security.*;
 
 public interface CryptoEntity {
     KeyPair generateKeyPair() throws NoSuchAlgorithmException;
@@ -14,8 +15,8 @@ public interface CryptoEntity {
 
     //...
 
-    EncryptedMessage encryptMessageWithPublicKey(String message, PublicKey publicKey);
-    EncryptedMessage encryptMessageWithPublicKeyAndSign(String message, PublicKey publicKey);
+    EncryptedMessage encryptMessageWithPublicKey(String message, PublicKey publicKey) throws NoSuchPaddingException, NoSuchAlgorithmException, InvalidAlgorithmParameterException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException;
+    EncryptedMessage encryptMessageWithPublicKeyAndSign(String message, PublicKey publicKey) throws NoSuchPaddingException, NoSuchAlgorithmException, InvalidAlgorithmParameterException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException;
     String decryptMessage(String ciphertext);
     String decryptMessageAndCheckSignature(String message, PublicKey publicKey);
 }
