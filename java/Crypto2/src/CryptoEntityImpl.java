@@ -89,7 +89,7 @@ public class CryptoEntityImpl implements CryptoEntity {
         byte[] ciphertext = aesCipher.doFinal(message.getBytes(StandardCharsets.UTF_8));
 
         Cipher rsaCipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
-        rsaCipher.init(Cipher.ENCRYPT_MODE, rsaPublicKey);
+        rsaCipher.init(Cipher.ENCRYPT_MODE, publicKey);
 
         byte[] encryptedKey = rsaCipher.doFinal(aesKey.getEncoded());
 
@@ -101,41 +101,26 @@ public class CryptoEntityImpl implements CryptoEntity {
 
     @Override
     public EncryptedMessage encryptMessageWithPublicKeyAndSign(String message, PublicKey publicKey) throws NoSuchPaddingException, NoSuchAlgorithmException, InvalidAlgorithmParameterException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException {
-        String aesKeyHex = HexFormat.of().formatHex(aesKey.getEncoded());
-        LogUtil.log("AES Key", aesKeyHex);
+        EncryptedMessage encryptedMessage = encryptMessageWithPublicKey(message, publicKey);
+        String signature = signMessage();
+        encryptedMessage.setSignature(signature);
 
-        byte[] iv = new byte[12];
-        SecureRandom random = new SecureRandom();
-        random.nextBytes(iv);
-
-        Cipher aesCipher = Cipher.getInstance("AES/GCM/NoPadding");
-        aesCipher.init(
-                Cipher.ENCRYPT_MODE,
-                aesKey,
-                new GCMParameterSpec(128, iv)
-        );
-
-        byte[] ciphertext = aesCipher.doFinal(message.getBytes(StandardCharsets.UTF_8));
-
-        Cipher rsaCipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
-        rsaCipher.init(Cipher.ENCRYPT_MODE, rsaPublicKey);
-
-        byte[] encryptedKey = rsaCipher.doFinal(aesKey.getEncoded());
-
-        return new EncryptedMessage(
-                Base64.getEncoder().encodeToString(encryptedKey),
-                Base64.getEncoder().encodeToString(iv),
-                Base64.getEncoder().encodeToString(ciphertext));
+        return encryptedMessage;
     }
 
     @Override
-    public String decryptMessage(String ciphertext) {
+    public String decryptMessage(String encryptedKey, String iv, String ciphertext) {
         return "";
     }
 
     @Override
     public String decryptMessageAndCheckSignature(String message, PublicKey publicKey) {
         return "";
+    }
+
+    @Override
+    public String signMessage() {
+        return "aaa";
     }
 
     public PublicKey getRsaPublicKey() {

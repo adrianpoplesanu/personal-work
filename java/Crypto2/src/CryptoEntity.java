@@ -17,6 +17,8 @@ public interface CryptoEntity {
 
     EncryptedMessage encryptMessageWithPublicKey(String message, PublicKey publicKey) throws NoSuchPaddingException, NoSuchAlgorithmException, InvalidAlgorithmParameterException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException;
     EncryptedMessage encryptMessageWithPublicKeyAndSign(String message, PublicKey publicKey) throws NoSuchPaddingException, NoSuchAlgorithmException, InvalidAlgorithmParameterException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException;
-    String decryptMessage(String ciphertext);
+    String decryptMessage(String encryptedKey, String iv, String ciphertext);
     String decryptMessageAndCheckSignature(String message, PublicKey publicKey);
+
+    String signMessage();
 }

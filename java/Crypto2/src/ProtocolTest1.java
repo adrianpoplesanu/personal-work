@@ -7,8 +7,8 @@ import java.security.NoSuchAlgorithmException;
 
 public class ProtocolTest1 {
     public void run() throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidAlgorithmParameterException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException {
-        CryptoEntityImpl alice = new CryptoEntityImpl();
-        CryptoEntityImpl bob = new CryptoEntityImpl();
+        Alice alice = new Alice();
+        Bob bob = new Bob();
 
         alice.generateKeyPair();
         bob.generateKeyPair();
