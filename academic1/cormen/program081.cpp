@@ -22,8 +22,6 @@ struct Node {
     ~Node();
 };
 
-// Sibling lists are circular. Break the cycle, then delete each node once.
-// Each node's destructor frees its own child list.
 void destroy_circular_list(Node *start) {
     if (start == nullptr) {
         return;
