@@ -1,0 +1,3 @@
+[console_scripts]
+ale3-agent = ale3.agent:main
+ale3-train = ale3.train:main

@@ -1,0 +1,8 @@
+Paris is the capital of France.
+Berlin is the capital of Germany.
+Rome is the capital of Italy.
+Tokyo is the capital of Japan.
+The speed of light is about 300000 km per second.
+Water freezes at 0 degrees Celsius.
+A triangle has 3 sides.
+Earth has 1 moon.

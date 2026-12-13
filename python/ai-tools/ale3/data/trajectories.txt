@@ -1,0 +1,202 @@
+User: What is 12 + 30?
+Thought: I should add the numbers with the calculator.
+Action: calc[12 + 30]
+Observation: 42
+Thought: The sum is 42.
+Action: finish[42]
+
+User: What is 7 * 8?
+Thought: Multiply with calc.
+Action: calc[7 * 8]
+Observation: 56
+Thought: Done.
+Action: finish[56]
+
+User: Compute (10 + 5) * 2.
+Thought: Evaluate the expression.
+Action: calc[(10 + 5) * 2]
+Observation: 30
+Thought: The result is 30.
+Action: finish[30]
+
+User: What is 100 / 4?
+Thought: Divide using calc.
+Action: calc[100 / 4]
+Observation: 25.0
+Thought: Answer is 25.
+Action: finish[25]
+
+User: What is 9 - 3 + 1?
+Thought: Use the calculator.
+Action: calc[9 - 3 + 1]
+Observation: 7
+Thought: Result is 7.
+Action: finish[7]
+
+User: What is the capital of France?
+Thought: Look up France capital in knowledge.
+Action: lookup[capital of France]
+Observation: Paris is the capital of France.
+Thought: Paris is the answer.
+Action: finish[Paris]
+
+User: What is the capital of Germany?
+Thought: Search the knowledge base.
+Action: lookup[capital of Germany]
+Observation: Berlin is the capital of Germany.
+Thought: Berlin.
+Action: finish[Berlin]
+
+User: What is the capital of Italy?
+Thought: Use lookup.
+Action: lookup[capital of Italy]
+Observation: Rome is the capital of Italy.
+Thought: Rome.
+Action: finish[Rome]
+
+User: What is the capital of Japan?
+Thought: Lookup Japan capital.
+Action: lookup[capital of Japan]
+Observation: Tokyo is the capital of Japan.
+Thought: Tokyo.
+Action: finish[Tokyo]
+
+User: At what temperature does water freeze in Celsius?
+Thought: Look up water freezes.
+Action: lookup[Water freezes]
+Observation: Water freezes at 0 degrees Celsius.
+Thought: It freezes at 0.
+Action: finish[0]
+
+User: How many sides does a triangle have?
+Thought: Lookup triangle sides.
+Action: lookup[triangle]
+Observation: A triangle has 3 sides.
+Thought: Three sides.
+Action: finish[3]
+
+User: How many moons does Earth have?
+Thought: Search for Earth moon.
+Action: lookup[Earth has]
+Observation: Earth has 1 moon.
+Thought: One moon.
+Action: finish[1]
+
+User: What is 15 + 27?
+Thought: Add with calc.
+Action: calc[15 + 27]
+Observation: 42
+Thought: 42.
+Action: finish[42]
+
+User: What is 6 * 7?
+Thought: Multiply.
+Action: calc[6 * 7]
+Observation: 42
+Thought: 42.
+Action: finish[42]
+
+User: What is 80 / 2?
+Thought: Divide.
+Action: calc[80 / 2]
+Observation: 40.0
+Thought: 40.
+Action: finish[40]
+
+User: What is 3 * (4 + 5)?
+Thought: Evaluate with calc.
+Action: calc[3 * (4 + 5)]
+Observation: 27
+Thought: 27.
+Action: finish[27]
+
+User: Add 11 and 22.
+Thought: Use calc for addition.
+Action: calc[11 + 22]
+Observation: 33
+Thought: 33.
+Action: finish[33]
+
+User: What city is the capital of Germany?
+Thought: Lookup Germany.
+Action: lookup[capital of Germany]
+Observation: Berlin is the capital of Germany.
+Thought: Berlin.
+Action: finish[Berlin]
+
+User: Calculate 50 - 8.
+Thought: Subtract with calc.
+Action: calc[50 - 8]
+Observation: 42
+Thought: 42.
+Action: finish[42]
+
+User: What is 4 * 5 + 6?
+Thought: Compute the expression.
+Action: calc[4 * 5 + 6]
+Observation: 26
+Thought: 26.
+Action: finish[26]
+
+User: Tell me the capital of Italy.
+Thought: Lookup Italy capital.
+Action: lookup[capital of Italy]
+Observation: Rome is the capital of Italy.
+Thought: Rome.
+Action: finish[Rome]
+
+User: What is 9 * 9?
+Thought: Multiply nine by nine.
+Action: calc[9 * 9]
+Observation: 81
+Thought: 81.
+Action: finish[81]
+
+User: How fast is light roughly in km per second?
+Thought: Lookup speed of light.
+Action: lookup[speed of light]
+Observation: The speed of light is about 300000 km per second.
+Thought: About 300000.
+Action: finish[300000]
+
+User: What is 1 + 2 + 3?
+Thought: Sum with calc.
+Action: calc[1 + 2 + 3]
+Observation: 6
+Thought: 6.
+Action: finish[6]
+
+User: Name the capital of Japan.
+Thought: Lookup Japan.
+Action: lookup[capital of Japan]
+Observation: Tokyo is the capital of Japan.
+Thought: Tokyo.
+Action: finish[Tokyo]
+
+User: What is 64 / 8?
+Thought: Divide.
+Action: calc[64 / 8]
+Observation: 8.0
+Thought: 8.
+Action: finish[8]
+
+User: Compute 20 - 5 * 2.
+Thought: Follow operator precedence.
+Action: calc[20 - 5 * 2]
+Observation: 10
+Thought: 10.
+Action: finish[10]
+
+User: Does water freeze at 0 C?
+Thought: Confirm with lookup.
+Action: lookup[Water freezes]
+Observation: Water freezes at 0 degrees Celsius.
+Thought: Yes, at 0.
+Action: finish[yes, 0]
+
+User: What is 5 * 5?
+Thought: Multiply.
+Action: calc[5 * 5]
+Observation: 25
+Thought: 25.
+Action: finish[25]
