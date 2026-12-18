@@ -1,0 +1,36 @@
+# Template for a PDF-based project (e.g. CLRS, Goodrich, design patterns).
+# Copy to configs/<name>.yaml, put the PDFs in input/<name>/ and adjust.
+project: clrs
+title: "Introduction to Algorithms (CLRS)"
+mode: pretrained
+
+paths:
+  input_dir: input/clrs
+  data_dir: data/clrs
+  checkpoint_dir: checkpoints/clrs-qwen
+
+ingest:
+  chunk_chars: 1200
+  chunk_overlap: 200
+  strip_gutenberg: false
+
+pretrained:
+  model_name: Qwen/Qwen2.5-0.5B-Instruct
+  finetune: lora
+  max_seq_len: 1536
+
+qa:
+  pairs_per_chunk: 3
+  max_chunks: 200       # cap API spend while experimenting; set to null for the whole book
+
+sft:
+  context_k: 3
+  epochs: 2
+  batch_size: 1
+  grad_accum: 16
+  lr: 2.0e-4
+
+dpo:
+  batch_size: 1
+  grad_accum: 4
+  lr: 5.0e-5

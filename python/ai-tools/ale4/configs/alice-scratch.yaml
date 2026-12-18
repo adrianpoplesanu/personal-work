@@ -1,0 +1,56 @@
+# Alice in Wonderland + other Carroll works and Victorian children's classics,
+# GPT trained from scratch with our own BPE tokenizer.
+# Every value not set here comes from ale4/config.py (DEFAULTS).
+project: alice
+title: "Alice in Wonderland, Lewis Carroll's other works, and classic children's books"
+mode: scratch
+
+paths:
+  input_dir: input/alice
+  data_dir: data/alice                     # shared with alice-qwen.yaml (chunks, Q&A, index)
+  checkpoint_dir: checkpoints/alice-scratch
+
+download:
+  gutenberg:                               # filename: Project Gutenberg id
+    alice_in_wonderland: 11
+    through_the_looking_glass: 12
+    the_hunting_of_the_snark: 13
+    sylvie_and_bruno: 620
+    peter_pan: 16
+    the_wonderful_wizard_of_oz: 55
+    the_jungle_book: 236
+
+qa:                                        # local Ollama server (`ollama serve`, `ollama pull qwen2.5:7b`)
+  base_url: http://localhost:11434/v1
+  model: qwen2.5:7b
+  workers: 2
+  sources: [alice_in_wonderland.txt]       # other books are used for pretraining and RAG only
+
+tokenizer:
+  vocab_size: 8192
+
+scratch:
+  preset: tiny          # tiny (~7M) | small (~30M) | medium (~90M)
+
+pretrain:
+  max_steps: 5000
+  batch_size: 16
+  lr: 6.0e-4
+  eval_every: 100
+  early_stopping_patience: 5
+
+sft:
+  context_k: 1          # the 512-token context fits one passage + question + answer
+  epochs: 6
+  batch_size: 16
+  lr: 3.0e-4
+
+dpo:
+  lr: 1.0e-5
+  beta: 0.1
+
+rate:
+  max_new_tokens: 120
+
+generate:
+  max_new_tokens: 160

@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ale4"
+version = "0.1.0"
+description = "Train custom document-grounded LLM agents with PyTorch, BPE, SFT, RAG and preference-based RL (DPO)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.4",
+    "tokenizers>=0.20",
+    "transformers>=4.56",
+    "peft>=0.13",
+    "sentence-transformers>=3.0",
+    "numpy>=1.26",
+    "pyyaml>=6.0",
+    "openai>=1.40",
+    "pymupdf4llm>=0.0.17",
+    "gradio>=5.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+ale4 = "ale4.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["ale4*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

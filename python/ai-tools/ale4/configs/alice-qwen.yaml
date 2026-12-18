@@ -1,0 +1,67 @@
+# Alice in Wonderland + other Carroll works and Victorian children's classics,
+# fine-tuning Qwen2.5-0.5B-Instruct (LoRA by default).
+# Every value not set here comes from ale4/config.py (DEFAULTS).
+project: alice
+title: "Alice in Wonderland, Lewis Carroll's other works, and classic children's books"
+mode: pretrained
+
+paths:
+  input_dir: input/alice
+  data_dir: data/alice                     # shared with alice-scratch.yaml (chunks, Q&A, index)
+  checkpoint_dir: checkpoints/alice-qwen
+
+download:
+  gutenberg:                               # filename: Project Gutenberg id
+    alice_in_wonderland: 11
+    through_the_looking_glass: 12
+    the_hunting_of_the_snark: 13
+    sylvie_and_bruno: 620
+    peter_pan: 16
+    the_wonderful_wizard_of_oz: 55
+    the_jungle_book: 236
+
+qa:                                        # local Ollama server (`ollama serve`, `ollama pull qwen2.5:7b`)
+  base_url: http://localhost:11434/v1
+  model: qwen2.5:7b
+  workers: 2
+  sources: [alice_in_wonderland.txt]       # other books are used for pretraining and RAG only
+
+pretrained:
+  model_name: Qwen/Qwen2.5-0.5B-Instruct   # Qwen/Qwen2.5-1.5B-Instruct also works with LoRA on 16 GB
+  finetune: lora                           # lora | full (full fits on 16 GB only for 0.5B)
+  max_seq_len: 1024
+  gradient_checkpointing: true
+
+# Optional for pretrained models: continued next-token training on the raw book.
+pretrain:
+  max_steps: 100
+  batch_size: 2
+  grad_accum: 8
+  seq_len: 512
+  lr: 1.0e-4
+  warmup_steps: 10
+  weight_decay: 0.0
+  eval_every: 25
+  eval_batches: 10
+  early_stopping_patience: null
+  log_every: 5
+
+sft:
+  context_k: 3
+  epochs: 2
+  batch_size: 2
+  grad_accum: 8
+  lr: 2.0e-4          # LoRA; use ~1e-5 with finetune: full
+  warmup_steps: 10
+  eval_every: 50
+  early_stopping_patience: null
+  log_every: 5
+
+dpo:
+  batch_size: 1
+  grad_accum: 4
+  lr: 5.0e-5          # LoRA; use ~5e-7..1e-6 with finetune: full
+  beta: 0.1
+
+rag:
+  top_k: 3
