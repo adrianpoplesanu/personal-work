@@ -14,7 +14,7 @@ class TrainConfig:
     dropout: float = 0.1
     batch_size: int = 32
     learning_rate: float = 3e-4
-    max_steps: int = 2000
+    max_steps: int = 5000
     eval_interval: int = 200
     vocab_size: int = 512  # BPE target size (256 bytes + merges)
     seed: int = 42
