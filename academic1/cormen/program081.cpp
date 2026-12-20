@@ -52,6 +52,65 @@ struct FibonacciHeap {
     }
 };
 
+void fib_heap_insert(FibonacciHeap *heap, Node *x) {
+    x->degree = 0;
+    x->parent = nullptr;
+    x->child = nullptr;
+    x->mark = false;
+    if (heap->min == nullptr) {
+        x->left = x;
+        x->right = x;
+        heap->min = x;
+    } else {
+        x->left = heap->min;
+        x->right = heap->min->right;
+        heap->min->right->left = x;
+        heap->min->right = x;
+    }
+    if (x->key < heap->min->key) {
+        heap->min = x;
+    }
+    heap->size++;
+}
+
+FibonacciHeap *make_fib_heap() {
+    FibonacciHeap *H = new FibonacciHeap();
+    H->size = 0;
+    H->min = nullptr;
+    return H;
+}
+
+void concatenate_root_lists(FibonacciHeap *H, FibonacciHeap *H2) {
+    if (H->min == nullptr) {
+        H->min = H2->min;
+        return;
+    }
+    if (H2->min == nullptr) {
+        return;
+    }
+    Node *H_left = H->min->left;
+    Node *H2_left = H2->min->left;
+    H_left->right = H2->min;
+    H2->min->left = H_left;
+    H2_left->right = H->min;
+    H->min->left = H2_left;
+}
+
+FibonacciHeap *fib_heap_union(FibonacciHeap *H1, FibonacciHeap *H2) {
+    FibonacciHeap *H = make_fib_heap();
+    H->min = H1->min;
+    concatenate_root_lists(H, H2);
+    if (H1->min == nullptr || (H2->min != nullptr && H2->min->key < H1->min->key)) {
+        H->min = H2->min;
+    }
+    H->size = H1->size + H2->size;
+    H1->min = nullptr;
+    H1->size = 0;
+    H2->min = nullptr;
+    H2->size = 0;
+    return H;
+}
+
 int main(int argc, char *argv[]) {
     auto start = std::chrono::high_resolution_clock::now();
 
