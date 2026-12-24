@@ -7,6 +7,7 @@
 
 #include <iostream>
 #include <chrono>
+#include <vector>
 
 #define PRINT_EXECUTION_DURATION 0
 
@@ -109,6 +110,107 @@ FibonacciHeap *fib_heap_union(FibonacciHeap *H1, FibonacciHeap *H2) {
     H2->min = nullptr;
     H2->size = 0;
     return H;
+}
+
+void fib_heap_link(FibonacciHeap *H, Node *y, Node *x) {
+    y->left->right = y->right;
+    y->right->left = y->left;
+    y->parent = x;
+    if (x->child == nullptr) {
+        x->child = y;
+        y->left = y;
+        y->right = y;
+    } else {
+        y->left = x->child;
+        y->right = x->child->right;
+        x->child->right->left = y;
+        x->child->right = y;
+    }
+    x->degree++;
+    y->mark = false;
+    if (H->min == y) {
+        H->min = x;
+    }
+}
+
+void consolidate(FibonacciHeap *H) {
+    std::vector<Node *> A(H->size + 1, nullptr);
+    std::vector<Node *> roots;
+    if (H->min != nullptr) {
+        Node *w = H->min;
+        do {
+            roots.push_back(w);
+            w = w->right;
+        } while (w != H->min);
+    }
+    for (Node *w : roots) {
+        Node *x = w;
+        int d = x->degree;
+        while (A[d] != nullptr) {
+            Node *y = A[d];
+            if (x->key > y->key) {
+                Node *tmp = x;
+                x = y;
+                y = tmp;
+            }
+            fib_heap_link(H, y, x);
+            A[d] = nullptr;
+            d++;
+        }
+        A[d] = x;
+    }
+    H->min = nullptr;
+    for (Node *x : A) {
+        if (x == nullptr) {
+            continue;
+        }
+        if (H->min == nullptr) {
+            x->left = x;
+            x->right = x;
+            H->min = x;
+        } else {
+            x->left = H->min;
+            x->right = H->min->right;
+            H->min->right->left = x;
+            H->min->right = x;
+            if (x->key < H->min->key) {
+                H->min = x;
+            }
+        }
+    }
+}
+
+Node *fib_heap_extract_min(FibonacciHeap *H) {
+    Node *z = H->min;
+    if (z != nullptr) {
+        if (z->child != nullptr) {
+            Node *x = z->child;
+            Node *start = x;
+            do {
+                Node *next = x->right;
+                x->parent = nullptr;
+                x->left = H->min;
+                x->right = H->min->right;
+                H->min->right->left = x;
+                H->min->right = x;
+                x = next;
+            } while (x != start);
+            z->child = nullptr;
+        }
+        if (z == z->right) {
+            H->min = nullptr;
+        } else {
+            z->left->right = z->right;
+            z->right->left = z->left;
+            H->min = z->right;
+            consolidate(H);
+        }
+        H->size--;
+        z->left = nullptr;
+        z->right = nullptr;
+        z->degree = 0;
+    }
+    return z;
 }
 
 int main(int argc, char *argv[]) {
