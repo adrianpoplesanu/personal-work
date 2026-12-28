@@ -259,12 +259,96 @@ void fib_heap_decrease_key(FibonacciHeap *H, Node *x, int k) {
     }
 }
 
+void print_heap(FibonacciHeap *H) {
+    std::cout << "size=" << H->size << " min=";
+    if (H->min == nullptr) {
+        std::cout << "NIL roots=[]\n";
+        return;
+    }
+    std::cout << H->min->key << " roots=[";
+    Node *x = H->min;
+    do {
+        std::cout << x->key;
+        if (x->right != H->min) {
+            std::cout << " ";
+        }
+        x = x->right;
+    } while (x != H->min);
+    std::cout << "]\n";
+}
+
 int main(int argc, char *argv[]) {
     auto start = std::chrono::high_resolution_clock::now();
 
     //... start code here
 
+    std::cout << "insert\n";
+    FibonacciHeap *H = make_fib_heap();
+    int keys[] = {23, 7, 21, 3, 18, 39, 52, 1};
+    for (int key : keys) {
+        fib_heap_insert(H, new Node(key));
+        std::cout << "  inserted " << key << " -> ";
+        print_heap(H);
+    }
 
+    std::cout << "extract-min\n";
+    while (H->size > 0) {
+        Node *z = fib_heap_extract_min(H);
+        std::cout << "  extracted " << z->key << " -> ";
+        print_heap(H);
+        delete z;
+    }
+    delete H;
+
+    std::cout << "union\n";
+    FibonacciHeap *H1 = make_fib_heap();
+    FibonacciHeap *H2 = make_fib_heap();
+    for (int key : {10, 4, 15}) {
+        fib_heap_insert(H1, new Node(key));
+    }
+    for (int key : {8, 2, 12}) {
+        fib_heap_insert(H2, new Node(key));
+    }
+    std::cout << "  H1 ";
+    print_heap(H1);
+    std::cout << "  H2 ";
+    print_heap(H2);
+    FibonacciHeap *U = fib_heap_union(H1, H2);
+    std::cout << "  union ";
+    print_heap(U);
+    Node *umin = fib_heap_extract_min(U);
+    std::cout << "  extracted " << umin->key << " -> ";
+    print_heap(U);
+    delete umin;
+    while (U->size > 0) {
+        delete fib_heap_extract_min(U);
+    }
+    delete H1;
+    delete H2;
+    delete U;
+
+    std::cout << "decrease-key\n";
+    FibonacciHeap *D = make_fib_heap();
+    Node *nodes[8];
+    int dkeys[] = {16, 5, 14, 9, 11, 3, 7, 12};
+    for (int i = 0; i < 8; i++) {
+        nodes[i] = new Node(dkeys[i]);
+        fib_heap_insert(D, nodes[i]);
+    }
+    Node *first = fib_heap_extract_min(D);
+    std::cout << "  extracted " << first->key << " -> ";
+    print_heap(D);
+    delete first;
+    std::cout << "  decrease 16 to 1 -> ";
+    fib_heap_decrease_key(D, nodes[0], 1);
+    print_heap(D);
+    while (D->size > 0) {
+        Node *z = fib_heap_extract_min(D);
+        std::cout << "  extracted " << z->key << " -> ";
+        print_heap(D);
+        delete z;
+    }
+    delete D;
 
     //... end code here
 
