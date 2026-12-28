@@ -1,0 +1,169 @@
+diff --git a/python/VMPrototype1/run-tests.py b/python/VMPrototype1/run-tests.py
+index 249ee15a..efa10886 100644
+--- a/python/VMPrototype1/run-tests.py
++++ b/python/VMPrototype1/run-tests.py
+@@ -6,7 +6,7 @@ tests_folder = "tests/"
+ 
+ script_name = 'main.py'
+ tests_data = open(expected_folder + 'test-list.txt', 'r')
+-test_files = tests_data.readlines()[:80]
++test_files = tests_data.readlines()[:127]
+ 
+ success = []
+ failure = []
+diff --git a/python/VMPrototype1/tests/test82.ad b/python/VMPrototype1/tests/test82.ad
+index 26c8cd7a..38be9cf8 100644
+--- a/python/VMPrototype1/tests/test82.ad
++++ b/python/VMPrototype1/tests/test82.ad
+@@ -5,4 +5,4 @@ class Elev {
+ }
+ 
+ elev = Elev(23)
+-print(elev.age)
++println(elev.age)
+diff --git a/python/VMPrototype1/token_ad.py b/python/VMPrototype1/token_ad.py
+index 261f884b..bfa4188e 100644
+--- a/python/VMPrototype1/token_ad.py
++++ b/python/VMPrototype1/token_ad.py
+@@ -18,7 +18,8 @@ token_type_map = {
+     TokenType.ASSIGN: 'ASSIGN',
+     TokenType.DEF: "DEF",
+     TokenType.CLASS: "CLASS",
+-    TokenType.DOT: "DOT"
++    TokenType.DOT: "DOT",
++    TokenType.THIS: "THIS"
+ }
+ 
+ keywords_map = {
+diff --git a/python/VMPrototype1/vm.py b/python/VMPrototype1/vm.py
+index df13332d..73cb1780 100644
+--- a/python/VMPrototype1/vm.py
++++ b/python/VMPrototype1/vm.py
+@@ -135,6 +135,16 @@ class VM:
+             elif opcode == OpCodeByte.OP_RETURN:
+                 frame = self.pop_frame()
+                 self.sp = frame.base_pointer - 1
++                # TODO: fix pentru a nu mai pune null pe stiva cand se apeleaza un constructor, ci a pune instanta
++                # TODO: asta fixeaza testul test82.ad dar strica altele
++                #if self.frames_index > 0:
++                #    if frame.bound_instance:
++                #        self.push(frame.bound_instance)
++                #    else:
++                #        self.push(NULL_OBJECT)
++                #else:
++                #    self.push(NULL_OBJECT)
++                # vvv asta am inlocuit cu if-ul de mai sus
+                 self.push(NULL_OBJECT)
+             elif opcode == OpCodeByte.OP_SET_LOCAL:
+                 local_index = read_uint8(ins, ip + 1)
+@@ -212,7 +222,10 @@ class VM:
+                 value = self.pop()
+                 instance = self.pop()
+                 #self.current_instance = instance
+-                instance.table[field.value] = value
++                field_name = field.value if hasattr(field, 'value') else str(field)
++                if instance.table is None:
++                    instance.table = {}
++                instance.table[field_name] = value
+                 self.push(value)
+             elif opcode == OpCodeByte.OP_SET_PROPERTY_SYM:
+                 property_index: int = read_uint16(ins, ip + 1)
+@@ -220,6 +233,7 @@ class VM:
+                 field = self.pop()
+                 value = self.pop()
+                 instance = self.pop()
++                field_name = field.value if hasattr(field, 'value') else str(field)
+                 if instance.object_type == AdObjectType.NULL:
+                     # instance e null doar pentru constructor - TODO: validateaza teoria asta
+                     instance = self.current_frame().bound_instance
+@@ -235,7 +249,12 @@ class VM:
+ 
+                 #instance.fields[symbolIndex] = value
+                 #push(value)
+-                instance.table[field.value] = value
++                if instance.table is None:
++                    instance.table = {}
++                # Only set property if it doesn't already exist (constructor values take precedence)
++                # Field initializers should only set default values, constructor should override
++                if field_name not in instance.table:
++                    instance.table[field_name] = value
+                 self.pop_frame()
+                 self.push(instance)
+             elif opcode == OpCodeByte.OP_PATCH_PROPERTY_SYM:
+@@ -273,12 +292,33 @@ class VM:
+                 property_index: int = read_uint16(ins, ip + 1)
+                 self.current_frame().ip += 2
+                 field = self.pop()
+-                #if self.current_instance.table[field.value]:
+-                #    self.push(instance.table[field.value])
+-                if self.current_frame().bound_instance.table[field.value]:
+-                    self.push(self.current_frame().bound_instance.table[field.value])
+-                #b = self.pop()
+-                print('property_index: ' + str(property_index))
++                owner = self.current_frame().bound_instance
++                
++                # Get the field name string - handle both AdString objects and direct strings
++                if hasattr(field, 'value') and isinstance(field.value, str):
++                    field_name_str = field.value
++                elif isinstance(field, str):
++                    field_name_str = field
++                else:
++                    # Fallback - try to get string representation
++                    field_name_str = str(field.value) if hasattr(field, 'value') else str(field)
++                
++                # Check if it's a field in the instance
++                if owner and owner.table:
++                    field_value = owner.table.get(field_name_str)
++                    if field_value is not None:
++                        self.push(field_value)
++                    # Check if it's a method
++                    elif owner.klass and owner.klass.methods and owner.klass.methods.get(field_name_str) is not None:
++                        method_closure = owner.klass.methods[field_name_str]
++                        bound_method = AdBoundMethod(owner, method_closure)
++                        self.push(bound_method)
++                    else:
++                        # Property doesn't exist
++                        self.push(NULL_OBJECT)
++                else:
++                    # No owner or table - push null
++                    self.push(NULL_OBJECT)
+             else:
+                 print('severe error: vm.run() error')
+ 
+@@ -362,16 +402,17 @@ class VM:
+         instance.definition_num_args = num_args
+         need_to_remove = False
+         for field_initializer in instance.klass.field_initializers:
+-            #self.push(field_initializer)
+-            #self.call_function(0)
++            # Field initializers need access to the instance
+             closure = AdClosureObject(field_initializer)
+             self.push(closure)
+             need_to_remove = True
+-            #self.call_initializer(closure, 0)
+-            self.execute_call(0)
+-            #self.pop_frame()
+-
++            # Create a temporary bound method for the initializer
++            bound_initializer = AdBoundMethod(owner=instance, bound_method=closure)
++            self.call_bound_method(bound_initializer, 0)
++        
+         if cl.methods.get("constructor"):
++            # Pop the class object from the stack (it's still there from execute_call)
++            self.pop()
+             constructor = cl.methods["constructor"]
+             #print(constructor)
+             bound_constructor = AdBoundMethod(owner=instance, bound_method=constructor)
+@@ -403,9 +444,9 @@ class VM:
+         while popped:
+             self.push(popped.pop())
+ 
+-        self.sp = old_sp
+-
+-        frame = new_frame(cl.bound_method, self.sp - num_args)
++        # base_pointer should point to where owner is (which is at old_sp - num_args)
++        # because arguments were at [old_sp - num_args, old_sp - 1], and owner is at old_sp - num_args
++        frame = new_frame(cl.bound_method, old_sp - num_args)
+         frame.bound_instance = cl.owner
+         self.push_frame(frame)
+         self.sp = frame.base_pointer + cl.bound_method.fn.num_locals
