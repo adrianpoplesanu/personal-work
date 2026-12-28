@@ -213,6 +213,52 @@ Node *fib_heap_extract_min(FibonacciHeap *H) {
     return z;
 }
 
+void cut(FibonacciHeap *H, Node *x, Node *y) {
+    if (x->right == x) {
+        y->child = nullptr;
+    } else {
+        x->left->right = x->right;
+        x->right->left = x->left;
+        if (y->child == x) {
+            y->child = x->right;
+        }
+    }
+    y->degree--;
+    x->left = H->min;
+    x->right = H->min->right;
+    H->min->right->left = x;
+    H->min->right = x;
+    x->parent = nullptr;
+    x->mark = false;
+}
+
+void cascading_cut(FibonacciHeap *H, Node *y) {
+    Node *z = y->parent;
+    if (z != nullptr) {
+        if (y->mark == false) {
+            y->mark = true;
+        } else {
+            cut(H, y, z);
+            cascading_cut(H, z);
+        }
+    }
+}
+
+void fib_heap_decrease_key(FibonacciHeap *H, Node *x, int k) {
+    if (k > x->key) {
+        return;
+    }
+    x->key = k;
+    Node *y = x->parent;
+    if (y != nullptr && x->key < y->key) {
+        cut(H, x, y);
+        cascading_cut(H, y);
+    }
+    if (x->key < H->min->key) {
+        H->min = x;
+    }
+}
+
 int main(int argc, char *argv[]) {
     auto start = std::chrono::high_resolution_clock::now();
 
