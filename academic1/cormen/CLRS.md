@@ -353,6 +353,159 @@ quicksort(a, q + 1, r);
 
 [program030.cpp](program030.cpp) is the same idea with the two scans written as `while` loops and with `i` and `j` stepped inward after each swap.
 
+## Counting sort, radix sort, and bucket sort
+
+Comparison sorts such as merge sort and quicksort have an `Ω(n lg n)` lower bound. Counting sort, radix sort, and bucket sort beat that bound by using the keys themselves as array indices or bucket numbers. They assume something about the input: a small integer range, a fixed number of digits, or values spread uniformly over an interval.
+
+```mermaid
+flowchart TD
+    In["input keys"] --> C{"what is known about the keys?"}
+    C -->|integers 0..k| Count["counting sort"]
+    C -->|d-digit integers| Radix["radix sort: stable count on each digit"]
+    C -->|values in 0,1| Bucket["bucket sort: scatter, sort each bucket, gather"]
+```
+
+### Counting sort
+
+Counting sort assumes every key is an integer in `0..k`. It does not compare keys with each other. It counts how many times each value appears, turns those counts into ending positions, and writes each key into its place.
+
+Program: [program032.cpp](program032.cpp)
+
+```cpp
+void counting_sort(int a[], int b[], int n, int k) {
+    int c[k + 1];
+    for (int i = 0; i <= k; i++) {
+        c[i] = 0;
+    }
+    for (int j = 1; j <= n; j++) {
+        c[a[j]] = c[a[j]] + 1;
+    }
+    for (int i = 1; i <= k; i++) {
+        c[i] = c[i] + c[i - 1];
+    }
+    for (int j = n; j >= 1; j--) {
+        b[c[a[j]]] = a[j];
+        c[a[j]] = c[a[j]] - 1;
+    }
+}
+```
+
+The three loops mean:
+
+1. `c[i]` = how many keys equal `i`
+2. `c[i]` = how many keys are `<= i`, so `c[a[j]]` is the last output slot that may hold `a[j]`
+3. walk `a` from right to left, place `a[j]` at `b[c[a[j]]]`, then decrement that count
+
+The right-to-left walk makes the sort stable: equal keys keep their original order.
+
+```mermaid
+flowchart LR
+    A["a: 2 5 3 0 2 3 0 3"] --> Cnt["counts c"]
+    Cnt --> Pref["prefix: c_i += c_i-1"]
+    Pref --> Place["place from the right into b"]
+    Place --> B["b: 0 0 2 2 3 3 3 5"]
+```
+
+Example: `echo 8 5 2 5 3 0 2 3 0 3 | ./program032`
+
+```text
+a = 2 5 3 0 2 3 0 3
+k = 5
+counts:  0:2  1:0  2:2  3:3  4:0  5:1
+prefix:  2 2 4 7 7 8
+output:  0 0 2 2 3 3 3 5
+```
+
+After the prefix step, `c[3] = 7`, so the last `3` in `a` is written to `b[7]`. The next `3` goes to `b[6]`, and so on. Time is `Θ(n + k)`. The method is practical when `k = O(n)`.
+
+### Radix sort
+
+Radix sort sorts integers by one digit at a time, from the least significant digit to the most significant. Each pass must be stable. Otherwise a later digit would scramble the order already established by an earlier digit.
+
+Program: [program033.cpp](program033.cpp). Each pass is counting sort on one decimal digit, so `k = 9`.
+
+```cpp
+for (int i = 1; i <= d; i++) {
+    // count the current digit of each key
+    // prefix sums over digits 0..9
+    // place keys from right to left into b
+    // copy b back into a
+    divisor *= 10;
+}
+```
+
+```mermaid
+flowchart TD
+    S["329 457 657 839 436 720 355"] --> D1["sort by ones digit"]
+    D1 --> A1["720 355 436 457 657 329 839"]
+    A1 --> D2["sort by tens digit"]
+    D2 --> A2["720 329 436 839 355 457 657"]
+    A2 --> D3["sort by hundreds digit"]
+    D3 --> A3["329 355 436 457 657 720 839"]
+```
+
+Example: `echo 7 329 457 657 839 436 720 355 | ./program033`
+
+| pass | digit | result |
+|------|-------|--------|
+| start | | `329 457 657 839 436 720 355` |
+| 1 | ones | `720 355 436 457 657 329 839` |
+| 2 | tens | `720 329 436 839 355 457 657` |
+| 3 | hundreds | `329 355 436 457 657 720 839` |
+
+After the ones pass, `457` and `657` stay in that order because both end in `7` and the counting pass is stable. After the tens pass, `355`, `457`, and `657` all have tens digit `5`, and they keep the order produced by the ones pass. The hundreds pass then orders those groups by the leading digit.
+
+If each key has `d` digits and each digit has `k` possible values, radix sort runs in `Θ(d(n + k))`. With decimal digits, `k = 10`.
+
+### Bucket sort
+
+Bucket sort assumes the keys are real numbers spread uniformly over an interval. [program034.cpp](program034.cpp) expects values in `[0, 1]`. It creates `n` buckets, drops each key into bucket `floor(n * a[i])`, sorts each bucket with insertion sort, and concatenates the buckets.
+
+```cpp
+int bucket_index = static_cast<int>(n * a[i]);
+if (bucket_index == n) {
+    bucket_index = n - 1;
+}
+buckets[bucket_index].push_back(a[i]);
+```
+
+The extra check puts the endpoint `1.0` into the last bucket.
+
+```mermaid
+flowchart LR
+    V["0.78 0.17 0.39 0.26 0.72 0.94 0.21 0.12 0.23 0.68"] --> B1["bucket 1: 0.17 0.12"]
+    V --> B2["bucket 2: 0.26 0.21 0.23"]
+    V --> B3["bucket 3: 0.39"]
+    V --> B6["bucket 6: 0.68"]
+    V --> B7["bucket 7: 0.78 0.72"]
+    V --> B9["bucket 9: 0.94"]
+    B1 --> S["sort each bucket, then concatenate"]
+    B2 --> S
+    B3 --> S
+    B6 --> S
+    B7 --> S
+    B9 --> S
+```
+
+Example: `echo 10 0.78 0.17 0.39 0.26 0.72 0.94 0.21 0.12 0.23 0.68 | ./program034`
+
+| bucket | values before insertion sort | after |
+|--------|------------------------------|-------|
+| 1 | `0.17 0.12` | `0.12 0.17` |
+| 2 | `0.26 0.21 0.23` | `0.21 0.23 0.26` |
+| 3 | `0.39` | `0.39` |
+| 6 | `0.68` | `0.68` |
+| 7 | `0.78 0.72` | `0.72 0.78` |
+| 9 | `0.94` | `0.94` |
+
+Empty buckets `0, 4, 5, 8` contribute nothing. The program prints
+
+```text
+0.12 0.17 0.21 0.23 0.26 0.39 0.68 0.72 0.78 0.94
+```
+
+If the values really are uniform, each bucket gets a constant number of keys on average, insertion sort of one bucket is cheap, and the whole sort runs in expected `Θ(n)`. If many keys fall into one bucket, that bucket dominates the running time.
+
 ## Stacks, queues, and linked lists
 
 These structures store a dynamic set and differ in which end is cheap to change.
@@ -1366,8 +1519,6 @@ After `26` is decreased below `25`, `26` becomes a root and `25` is marked. A se
 These are in the folder and sit in CLRS order around the sections above.
 
 **Elementary sorts and search.** Insertion sort grows a sorted prefix: [program001.cpp](program001.cpp), [program002.cpp](program002.cpp). Linear search scans until the key appears: [program003.cpp](program003.cpp). Bubble sort repeatedly swaps adjacent inversions: [program009.cpp](program009.cpp).
-
-**Linear-time sorting.** Counting sort uses key frequencies: [program032.cpp](program032.cpp). Radix sort applies a stable digit sort: [program033.cpp](program033.cpp). Bucket sort distributes values into buckets: [program034.cpp](program034.cpp).
 
 **Order statistics.** Randomized select partitions like quicksort but recurses into only one side: [program035.cpp](program035.cpp), [program036.cpp](program036.cpp).
 
