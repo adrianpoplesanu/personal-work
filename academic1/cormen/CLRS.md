@@ -744,9 +744,151 @@ Example command:
 echo 29 10 20 5 7 12 17 25 30 22 27 35 40 37 32 28 24 21 18 16 14 13 11 9 8 6 4 3 2 1 | ./program053
 ```
 
-### Related balanced and augmented trees
+## AVL trees
 
-[program054.cpp](program054.cpp) is an AVL tree: each node stores a height, and insert rotates when the two child heights differ by more than 1.
+An AVL tree is a BST that stores a height at every node and keeps the two child heights within 1 of each other. The balance factor of a node is
+
+```text
+bf(x) = height(x.left) - height(x.right)
+```
+
+Every node must have `bf` equal to `-1`, `0`, or `1`. A leaf has height `1`. The shared `nil` sentinel has height `0`. That bound keeps the tree height `O(lg n)`, so search, insert, and delete stay logarithmic even if the keys arrive sorted.
+
+```mermaid
+flowchart TD
+    N20["20 h=3 bf=0"] --> N10["10 h=2 bf=0"]
+    N20 --> N30["30 h=1 bf=0"]
+    N10 --> N5["5 h=1"]
+    N10 --> N15["15 h=1"]
+```
+
+Program: [program054.cpp](program054.cpp)
+
+```cpp
+void update_height(Node *x) {
+    x->height = 1 + std::max(x->left->height, x->right->height);
+}
+```
+
+A red-black tree allows a longer path on one side, up to twice the black height. An AVL tree is stricter: the two sides of every node differ by at most one level. AVL search is therefore a little tighter, and insert or delete may rotate more often.
+
+### The four imbalance cases
+
+Insert first hangs the new node as a BST leaf, then walks back toward the root. At each ancestor it recomputes the height and, if `|bf| = 2`, rotates.
+
+```cpp
+void avl_insert_fixup(AVLTree &tree, Node *z) {
+    while(z != tree.nil) {
+        update_height(z);
+        avl_balance(tree, z);
+        z = z->parent;
+    }
+}
+```
+
+`avl_balance` looks at the taller side and at which grandchild is taller.
+
+**Left-left.** The left child is at least as tall on its own left. One right rotation fixes it.
+
+```mermaid
+flowchart TD
+    subgraph beforeLL["insert 10 under 30, 20"]
+        A30["30 bf=2"] --> A20["20"]
+        A20 --> A10["10"]
+    end
+    subgraph afterLL["right-rotate 30"]
+        B20["20"] --> B10["10"]
+        B20 --> B30["30"]
+    end
+```
+
+**Right-right.** The mirror case. One left rotation fixes it.
+
+```mermaid
+flowchart TD
+    subgraph beforeRR["insert 30 under 10, 20"]
+        C10["10 bf=-2"] --> C20["20"]
+        C20 --> C30["30"]
+    end
+    subgraph afterRR["left-rotate 10"]
+        D20["20"] --> D10["10"]
+        D20 --> D30["30"]
+    end
+```
+
+**Left-right.** The left child is taller on the right. A single right rotation would leave the tree unbalanced. First left-rotate the left child, then right-rotate the unbalanced node.
+
+```mermaid
+flowchart TD
+    subgraph beforeLR["insert 20 under 30, 10"]
+        E30["30 bf=2"] --> E10["10"]
+        E10 --> E20["20"]
+    end
+    subgraph afterLR["left-rotate 10, then right-rotate 30"]
+        F20["20"] --> F10["10"]
+        F20 --> F30["30"]
+    end
+```
+
+**Right-left.** The mirror case: right-rotate the right child, then left-rotate the unbalanced node.
+
+```cpp
+void avl_balance(AVLTree &tree, Node *z) {
+    int bf = z->left->height - z->right->height;
+    if (bf == 2) {
+        if (z->left->left->height >= z->left->right->height) {
+            right_rotate(tree, z);
+        } else {
+            left_rotate(tree, z->left);
+            right_rotate(tree, z);
+        }
+    } else if (bf == -2) {
+        if (z->right->right->height >= z->right->left->height) {
+            left_rotate(tree, z);
+        } else {
+            right_rotate(tree, z->right);
+            left_rotate(tree, z);
+        }
+    }
+}
+```
+
+Each rotation updates the heights of the two nodes that moved. The same rotations as in the red-black tree preserve BST order; AVL uses them to restore heights rather than colors.
+
+Example: insert `30, 20, 10`. After `10` arrives, `30` has balance factor `2` and the left-left case applies. The right rotation makes `20` the root, with children `10` and `30`.
+
+Insert `30, 10, 20`. After `20` arrives, `30` has balance factor `2`, but the new key sits on the right of `10`. The left-right case applies: left-rotate `10`, then right-rotate `30`. The root is again `20`.
+
+### Delete
+
+Delete is the BST delete. A node with two children is replaced by its successor, the minimum of the right subtree. After the structural change, fixup starts at the parent of the node that actually moved or disappeared and walks to the root, updating heights and rebalancing. Unlike insert, one rotation may not be enough: a rotation can shorten a subtree and expose another imbalance higher up, so the walk continues.
+
+```cpp
+avl_delete_fixup(tree, p);
+```
+
+### Example from the program
+
+```text
+echo 29 10 20 5 7 12 17 25 30 22 27 35 40 37 32 28 24 21 18 16 14 13 11 9 8 6 4 3 2 1 | ./program054
+```
+
+The keys are inserted in the order `10, 20, 5, …, 1`. A plain BST would grow long left and right spines. The AVL tree rebalances as it goes. After all 29 inserts the root is `20` and the height is `6`:
+
+```text
+                         20
+            10                       30
+        7        14              25        37
+      3   9    12  17          22  27    35  40
+     2 5 8    11 13 16 18    21 24    28 32
+    1  4 6
+```
+
+Every printed node shows `key(height)`. The root prints `20(6)`.
+
+Delete then removes `10`. `10` has two children, so its successor `11` moves into that place. The printed root stays `20(6)`, and the left child of `20` becomes `11`.
+
+### Related augmented trees
 
 [program055.cpp](program055.cpp) augments a red-black tree with subtree `size`. The `i`-th smallest key is found by comparing `i` with `left.size + 1`:
 
