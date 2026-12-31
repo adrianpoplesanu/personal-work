@@ -11,8 +11,8 @@ var selected_attacker_id: int = 0
 
 var _status_label: Label
 var _end_turn_button: Button
-var _opponent_hero_button: Button
-var _player_hero_button: Button
+var _opponent_hero_view: CardView
+var _player_hero_view: CardView
 var _opponent_info: Label
 var _player_info: Label
 var _opponent_hand: HBoxContainer
@@ -26,6 +26,7 @@ var _restart_button: Button
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
 	match_controller = MatchController.new()
 	add_child(match_controller)
@@ -36,8 +37,15 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_clear_selection()
-		_refresh()
+		_cancel_targeting()
+		return
+	if _is_left_click(event) and _is_targeting():
+		_cancel_targeting()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if _is_left_click(event) and _is_targeting():
+		_cancel_targeting()
 
 
 func _build_ui() -> void:
@@ -52,16 +60,15 @@ func _build_ui() -> void:
 	margin.add_theme_constant_override("margin_left", 16)
 	margin.add_theme_constant_override("margin_right", 16)
 	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_bottom", 12)
+	margin.add_theme_constant_override("margin_bottom", 8)
 	add_child(margin)
 
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
+	root.add_theme_constant_override("separation", 6)
 	margin.add_child(root)
 
-	_opponent_hero_button = _make_hero_button("Computer Hero")
-	_opponent_hero_button.pressed.connect(_on_hero_pressed.bind(GameRules.COMPUTER_HERO_ID))
-	root.add_child(_opponent_hero_button)
+	_opponent_hero_view = _make_hero_view()
+	root.add_child(_wrap_hero(_opponent_hero_view))
 
 	_opponent_info = _make_info_label()
 	root.add_child(_opponent_info)
@@ -98,9 +105,8 @@ func _build_ui() -> void:
 	_player_info = _make_info_label()
 	root.add_child(_player_info)
 
-	_player_hero_button = _make_hero_button("Your Hero")
-	_player_hero_button.pressed.connect(_on_hero_pressed.bind(GameRules.HUMAN_HERO_ID))
-	root.add_child(_player_hero_button)
+	_player_hero_view = _make_hero_view()
+	root.add_child(_wrap_hero(_player_hero_view))
 
 	_overlay = ColorRect.new()
 	_overlay.color = Color(0, 0, 0, 0.72)
@@ -137,8 +143,8 @@ func _refresh() -> void:
 	var human := rules.player_by_index(GameRules.HUMAN_INDEX)
 	var computer := rules.player_by_index(GameRules.COMPUTER_INDEX)
 
-	_opponent_hero_button.text = "Computer Hero  %d / 30" % computer.hero_health
-	_player_hero_button.text = "Your Hero  %d / 30" % human.hero_health
+	_opponent_hero_view.setup_hero(GameRules.COMPUTER_HERO_ID, "Computer", computer.hero_health, "computer", false)
+	_player_hero_view.setup_hero(GameRules.HUMAN_HERO_ID, "Human", human.hero_health, "human", true)
 	_opponent_info.text = "Mana %d/%d    Hand %d    Board %d/7" % [
 		computer.current_mana,
 		computer.max_mana,
@@ -212,16 +218,15 @@ func _rebuild_board(row: HBoxContainer, minions: Array[CardInstance], friendly: 
 
 
 func _update_hero_highlights() -> void:
-	_player_hero_button.modulate = Color.WHITE
-	_opponent_hero_button.modulate = Color.WHITE
-	if _is_legal_target(GameRules.HUMAN_HERO_ID):
-		_player_hero_button.modulate = Color(1.0, 0.85, 0.55)
-	if _is_legal_target(GameRules.COMPUTER_HERO_ID):
-		_opponent_hero_button.modulate = Color(1.0, 0.7, 0.55)
+	_player_hero_view.set_highlight("target" if _is_legal_target(GameRules.HUMAN_HERO_ID) else "")
+	_opponent_hero_view.set_highlight("target" if _is_legal_target(GameRules.COMPUTER_HERO_ID) else "")
 
 
 func _on_hand_card_pressed(instance_id: int) -> void:
 	if not match_controller.is_human_turn():
+		return
+	if _is_targeting():
+		_cancel_targeting()
 		return
 	var rules := match_controller.rules
 	var human := rules.player_by_index(GameRules.HUMAN_INDEX)
@@ -241,7 +246,7 @@ func _on_hand_card_pressed(instance_id: int) -> void:
 func _on_board_minion_pressed(instance_id: int, friendly: bool) -> void:
 	if not match_controller.is_human_turn():
 		return
-	if select_mode == SelectMode.SPELL or select_mode == SelectMode.ATTACK:
+	if _is_targeting():
 		_try_target(instance_id)
 		return
 	if not friendly:
@@ -258,12 +263,13 @@ func _on_board_minion_pressed(instance_id: int, friendly: bool) -> void:
 
 
 func _on_hero_pressed(hero_id: int) -> void:
-	if select_mode == SelectMode.SPELL or select_mode == SelectMode.ATTACK:
+	if _is_targeting():
 		_try_target(hero_id)
 
 
 func _try_target(target_id: int) -> void:
 	if not _is_legal_target(target_id):
+		_cancel_targeting()
 		return
 	if select_mode == SelectMode.SPELL:
 		var card_id := selected_card_id
@@ -311,6 +317,24 @@ func _clear_selection() -> void:
 	selected_attacker_id = 0
 
 
+func _is_targeting() -> bool:
+	return select_mode == SelectMode.SPELL or select_mode == SelectMode.ATTACK
+
+
+func _cancel_targeting() -> void:
+	if not _is_targeting():
+		return
+	_clear_selection()
+	_refresh()
+
+
+func _is_left_click(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		return mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT
+	return false
+
+
 func _clear_row(row: HBoxContainer) -> void:
 	for child in row.get_children():
 		row.remove_child(child)
@@ -320,16 +344,23 @@ func _clear_row(row: HBoxContainer) -> void:
 func _make_card_row() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.custom_minimum_size = Vector2(0, 190)
+	row.custom_minimum_size = Vector2(0, 186)
 	row.add_theme_constant_override("separation", 8)
 	return row
 
 
-func _make_hero_button(text: String) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(0, 40)
-	return button
+func _make_hero_view() -> CardView:
+	var view := CARD_VIEW_SCENE.instantiate() as CardView
+	view.card_pressed.connect(_on_hero_pressed)
+	return view
+
+
+func _wrap_hero(view: CardView) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.custom_minimum_size = Vector2(0, 186)
+	row.add_child(view)
+	return row
 
 
 func _make_info_label() -> Label:

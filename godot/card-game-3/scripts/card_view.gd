@@ -15,6 +15,7 @@ var _description_label: Label
 var _attack_label: Label
 var _health_label: Label
 var _mana_badge: Panel
+var _attack_badge: Panel
 var _stats_row: HBoxContainer
 var _art_rect: TextureRect
 var _style: StyleBoxFlat
@@ -46,6 +47,7 @@ func setup_from_card(card: CardInstance, show_back: bool = false) -> void:
 	_set_art(card.card_id())
 	if card.is_minion():
 		_stats_row.visible = true
+		_attack_badge.visible = true
 		_attack_label.text = str(card.attack_value())
 		_health_label.text = str(card.current_health)
 		_apply_colors(Color(0.16, 0.28, 0.46), Color(0.78, 0.86, 0.98))
@@ -55,6 +57,28 @@ func setup_from_card(card: CardInstance, show_back: bool = false) -> void:
 			_apply_colors(Color(0.16, 0.38, 0.24), Color(0.78, 0.95, 0.82))
 		else:
 			_apply_colors(Color(0.42, 0.18, 0.18), Color(0.98, 0.82, 0.78))
+
+
+func setup_hero(hero_id: int, title: String, health: int, art_id: String, friendly: bool) -> void:
+	if _title_label == null:
+		_build()
+	instance_id = hero_id
+	face_down = false
+	_mana_badge.visible = false
+	_title_label.visible = true
+	_title_label.text = title
+	_description_label.visible = false
+	_description_label.text = ""
+	_art_rect.custom_minimum_size = Vector2(0, 108)
+	_art_rect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_set_art(art_id)
+	_stats_row.visible = true
+	_attack_badge.visible = false
+	_health_label.text = str(health)
+	if friendly:
+		_apply_colors(Color(0.18, 0.24, 0.38), Color(0.78, 0.86, 0.98))
+	else:
+		_apply_colors(Color(0.22, 0.16, 0.28), Color(0.75, 0.68, 0.86))
 
 
 func set_highlight(kind: String) -> void:
@@ -147,8 +171,9 @@ func _build() -> void:
 	root.add_child(_stats_row)
 
 	var attack_badge := _make_stat_badge(Color(0.82, 0.16, 0.16))
+	_attack_badge = attack_badge["panel"]
 	_attack_label = attack_badge["label"]
-	_stats_row.add_child(attack_badge["panel"])
+	_stats_row.add_child(_attack_badge)
 
 	var spacer := Control.new()
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -219,4 +244,5 @@ func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
 			card_pressed.emit(instance_id)
